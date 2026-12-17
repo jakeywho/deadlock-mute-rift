@@ -24,11 +24,17 @@ Needs CSDK 13 and the Source 2 Viewer CLI (`Source2Viewer-CLI.exe`, from the Sou
 .\tools\find-rift-sounds.ps1 -Cli "C:\path\to\Source2Viewer-CLI.exe" -Deadlock "C:\Program Files (x86)\Steam\steamapps\common\Deadlock"
 ```
 
-This writes `found\rift_sounds.txt` (sound files with "rift" in the path) and `found\rift_soundevents.txt` (soundevent files that mention rift). Some rift sounds might not have "rift" in their file name, so check the soundevents too. Add more search words with `-Patterns rift,portal`.
+This writes a few lists into `found\`:
+
+- `rift_sounds.txt`: sound files with "rift" in their path
+- `rift_event_sounds.txt`: sounds played by soundevents with "rift" in their name. This is how the rift music and ambience get picked up even when the sound files themselves aren't called rift
+- `candidates.txt`: both lists merged, with the soundevent name next to each sound where there is one
+
+Search more words with `-Patterns rift,portal`. The decompiled soundevent files end up in `found\soundevents` if you want to read them. If a rift event only points at another event (`soundevent_01 = "..."`), search for that event's name too.
 
 ### 2. Pick the sounds
 
-Copy the paths you want muted into `sounds.txt`, one per line.
+Copy the paths you want muted from `candidates.txt` into `sounds.txt`, one per line. The `# event name` comments can stay.
 
 ### 3. Build
 

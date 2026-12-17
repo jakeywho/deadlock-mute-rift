@@ -2,11 +2,14 @@
 #
 #   .\tools\find-rift-sounds.ps1 -Cli "C:\path\to\Source2Viewer-CLI.exe" -Deadlock "C:\Program Files (x86)\Steam\steamapps\common\Deadlock"
 #
-# writes two files into found\ :
-#   rift_sounds.txt      every .vsnd_c whose path matches one of the -Patterns
-#   rift_soundevents.txt soundevent files that mention the -Patterns (to find sounds with other names)
+# writes into found\ :
+#   rift_sounds.txt       every .vsnd_c whose path matches one of the -Patterns
+#   rift_event_sounds.txt sounds used by soundevents whose name matches, like music
+#                         or ambience that isn't called rift itself
+#   candidates.txt        both lists merged, ready to copy into sounds.txt
+#   soundevents\          the decompiled soundevent files, if you want to read them
 #
-# go through rift_sounds.txt, copy the ones you want muted into sounds.txt, then build.
+# go through candidates.txt, copy the ones you want muted into sounds.txt, then build.
 
 param(
     [Parameter(Mandatory = $true)][string]$Cli,
@@ -16,40 +19,94 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repo  = Split-Path $PSScriptRoot
-$vpk   = Join-Path $Deadlock "game\citadel\pak01_dir.vpk"
-$found = Join-Path $repo "found"
+$repo   = Split-Path $PSScriptRoot
+$vpk    = Join-Path $Deadlock "game\citadel\pak01_dir.vpk"
+$found  = Join-Path $repo "found"
+$evDir  = Join-Path $found "soundevents"
 
 if (-not (Test-Path $Cli)) { throw "can't find $Cli" }
 if (-not (Test-Path $vpk)) { throw "can't find $vpk" }
-if (-not (Test-Path $found)) { New-Item $found -ItemType Directory | Out-Null }
+if (Test-Path $found) { Remove-Item $found -Recurse -Force }
+New-Item $found -ItemType Directory | Out-Null
+
+function Test-Pattern($text) {
+    foreach ($p in $Patterns) { if ($text -like "*$p*") { return $true } }
+    return $false
+}
+
+# reads a decompiled .vsndevts (kv3 text) and returns every sound path used by
+# events whose name matches a pattern, as objects with Sound and Event
+function Get-EventSounds($file) {
+    $depth = 0
+    $evName = $null
+    foreach ($line in Get-Content $file) {
+        # ignore anything inside quotes when counting brackets
+        $bare = $line -replace '"[^"]*"', '""'
+        if ($depth -eq 1 -and $line -match '^\s*"?([\w\.\-]+)"?\s*=') {
+            $evName = $Matches[1]
+        }
+        if ($evName -and $depth -ge 1 -and (Test-Pattern $evName)) {
+            foreach ($m in [regex]::Matches($line, '"(sounds/[^"]+?)\.vsnd(_c)?"')) {
+                [pscustomobject]@{ Sound = $m.Groups[1].Value + ".vsnd"; Event = $evName }
+            }
+        }
+        $depth += ([regex]::Matches($bare, '[\{\[]')).Count
+        $depth -= ([regex]::Matches($bare, '[\}\]]')).Count
+        if ($depth -le 1 -and $bare -match '[\}\]]') { $evName = $null }
+    }
+}
 
 # 1. sound files with the pattern anywhere in the path
 $filters = ($Patterns | ForEach-Object { "sounds/*$_*" }) -join ","
-$sounds  = & $Cli -i $vpk --vpk_list -e "vsnd_c" -f $filters
+$listing = & $Cli -i $vpk --vpk_list -e "vsnd_c" -f $filters
 if ($LASTEXITCODE -ne 0) { throw "Source2Viewer-CLI failed listing sounds" }
 
-# the cli prints a few extra lines, keep only the paths
-$sounds = $sounds | ForEach-Object { $_.Trim() } |
-    Where-Object { $_ -match '^sounds/.+\.vsnd_c' } |
-    ForEach-Object { ($_ -split '\s+')[0] } |
+$byPath = $listing |
+    ForEach-Object { [regex]::Matches($_, 'sounds/[^\s"]+?\.vsnd_c') } |
+    ForEach-Object { $_.Value -replace '_c$', '' } |
     Sort-Object -Unique
 
-$soundsOut = Join-Path $found "rift_sounds.txt"
-$sounds | Set-Content $soundsOut
-Write-Host "$($sounds.Count) sound files -> $soundsOut"
+$byPath | Set-Content (Join-Path $found "rift_sounds.txt")
+Write-Host "$(@($byPath).Count) sound files have the pattern in their path"
 
-# 2. soundevent files that mention the pattern, so we can spot sounds that aren't named rift
-$events = foreach ($p in $Patterns) {
+# 2. soundevent files that mention the pattern
+$evFiles = foreach ($p in $Patterns) {
     & $Cli -i $vpk --vpk_search $p -e "vsndevts_c"
 }
-$events = $events | ForEach-Object { $_.Trim() } |
-    Where-Object { $_ -match 'vsndevts_c' } |
+$evFiles = $evFiles |
+    ForEach-Object { [regex]::Matches($_, '[\w/\.\-]+\.vsndevts_c') } |
+    ForEach-Object { $_.Value } |
     Sort-Object -Unique
+Write-Host "$(@($evFiles).Count) soundevent files mention it"
 
-$eventsOut = Join-Path $found "rift_soundevents.txt"
-$events | Set-Content $eventsOut
-Write-Host "$($events.Count) soundevent files mention it -> $eventsOut"
+# 3. decompile them and pull out the sounds that matching events play
+$byEvent = @()
+if ($evFiles) {
+    & $Cli -i $vpk -f ($evFiles -join ",") -e "vsndevts_c" -o $evDir -d -q
+    if ($LASTEXITCODE -ne 0) { throw "Source2Viewer-CLI failed decompiling soundevents" }
+
+    $byEvent = Get-ChildItem $evDir -Recurse -File |
+        Where-Object { $_.Name -like "*.vsndevts" } |
+        ForEach-Object { Get-EventSounds $_.FullName }
+}
+
+$byEvent | Sort-Object Sound, Event -Unique |
+    ForEach-Object { "{0}  # {1}" -f $_.Sound, $_.Event } |
+    Set-Content (Join-Path $found "rift_event_sounds.txt")
+$eventSounds = $byEvent | ForEach-Object { $_.Sound } | Sort-Object -Unique
+Write-Host "$(@($eventSounds).Count) sounds are played by events with the pattern in their name"
+
+# 4. merged list, with the event name as a comment where we know it
+$events = @{}
+foreach ($e in $byEvent) {
+    if (-not $events.ContainsKey($e.Sound)) { $events[$e.Sound] = @() }
+    if ($events[$e.Sound] -notcontains $e.Event) { $events[$e.Sound] += $e.Event }
+}
+$all = @($byPath) + @($eventSounds) | Where-Object { $_ } | Sort-Object -Unique
+$all | ForEach-Object {
+    if ($events.ContainsKey($_)) { "{0}  # {1}" -f $_, ($events[$_] -join ", ") } else { $_ }
+} | Set-Content (Join-Path $found "candidates.txt")
+
 Write-Host ""
-Write-Host "to read a soundevent file, open pak01_dir.vpk in Source 2 Viewer and find it, or export with:"
-Write-Host "  & `"$Cli`" -i `"$vpk`" -f soundevents/ -e vsndevts_c -o found\soundevents -d"
+Write-Host "$(@($all).Count) candidates -> $(Join-Path $found 'candidates.txt')"
+Write-Host "check them over and copy the ones you want into sounds.txt"
