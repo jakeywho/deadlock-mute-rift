@@ -1,0 +1,7 @@
+# sounds to mute. one path per line, as shown in Source 2 Viewer.
+# .vsnd_c, .vsnd or no extension are all fine. lines starting with # are ignored.
+#
+# fill this in from found\rift_sounds.txt after running tools\find-rift-sounds.ps1
+#
+# example:
+# sounds/some/folder/rift_open.vsnd_c
