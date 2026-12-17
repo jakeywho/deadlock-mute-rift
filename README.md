@@ -1,6 +1,6 @@
 # deadlock-mute-rift
 
-Mutes all the Unstable Rift sounds in Deadlock by replacing each one with a short clip of silence. In the game files the rift is called "koth", so that's the name to search for.
+Mutes the Unstable Rift's music, jingles and sound effects in Deadlock by replacing each one with a short clip of silence. The spirit jar voice warnings still play. In the game files the rift is called "koth", so that's the name to search for.
 
 Same idea as the mute Christmas train mod: the game still plays the sound, it's just silent.
 
@@ -8,9 +8,9 @@ Same idea as the mute Christmas train mod: the game still plays the sound, it's 
 
 1. Make an `addons` folder in `Deadlock\game\citadel` if you don't have one
 2. Open `Deadlock\game\citadel\gameinfo.gi` and add `Game citadel/addons` in SearchPaths, above `Game citadel`
-3. Put `pak09_dir.vpk` from `dist` in `addons`
+3. Put `pak01_dir.vpk` from the release zip in `addons`. If you already have a pak01 there, rename it to the next free number (pak02_dir.vpk etc)
 
-Deadlock Mod Manager uses pak01 to pak07 and pak08 is the Drifter/Omen mod, so this one is pak09. If that's taken, build with `-Pak 10` (or any free number).
+The GameBanana zip ships `pak01_dir.vpk` like most mods, and Deadlock Mod Manager renumbers it on install. A local build from `build.ps1` is `dist\pak09_dir.vpk` instead, since pak01 to pak08 are taken on my setup. Build with `-Pak 10` (or any free number) to change it.
 
 Game updates sometimes reset gameinfo.gi, just add the line again.
 
@@ -45,6 +45,14 @@ Copy the paths you want muted from `candidates.txt` into `sounds.txt`, one per l
 CSDK 13 compiles the silent sounds but has no `vpk.exe`, so the CLI packs the vpk. Use `-List <file>` to build from a different list than `sounds.txt`.
 
 The vpk ends up in `dist\pak09_dir.vpk`. Add `-Deadlock "<Deadlock folder>"` to copy it straight into `game\citadel\addons` (an existing pak09 gets backed up first).
+
+### 4. Release zip
+
+```
+.\tools\package.ps1
+```
+
+Makes `dist\release\deadlock-mute-rift.zip` (the vpk renamed to `pak01_dir.vpk` plus `INSTALL.txt`) and `dist\release\mute_rift_preview.mp3`, a silent clip for the GameBanana audio preview.
 
 If PowerShell won't run the scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 

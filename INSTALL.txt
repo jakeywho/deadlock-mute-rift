@@ -1,0 +1,12 @@
+Mute Unstable Rift - silences the rift music, jingles and sound effects
+
+Put pak01_dir.vpk in:
+Deadlock\game\citadel\addons
+
+If you already have a pak01_dir.vpk there, rename this one to the next free number (pak02_dir.vpk, pak03_dir.vpk etc).
+
+Your gameinfo.gi needs "Game citadel/addons" in SearchPaths, above "Game citadel" (most mod setups already have this).
+
+The spirit jar voice warnings still play, and so does the Soul Urn warning loop since the urn uses the same sound.
+
+To remove it, delete the vpk.
