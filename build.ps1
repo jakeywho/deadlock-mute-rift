@@ -1,15 +1,20 @@
 # builds the mute rift mod into dist\pak09_dir.vpk
 #
-# needs CSDK 13 (resourcecompiler + vpk). run from the repo folder:
-#   .\build.ps1 -Csdk "C:\path\to\CSDK_13"
+# needs CSDK 13 (resourcecompiler) and Source2Viewer-CLI to pack the vpk,
+# since CSDK 13 has no vpk.exe. run from the repo folder:
+#   .\build.ps1 -Csdk "C:\path\to\CSDK_13" -Cli "C:\path\to\Source2Viewer-CLI.exe"
 #
 # optional: copy the vpk straight into the game
-#   .\build.ps1 -Csdk "C:\path\to\CSDK_13" -Deadlock "C:\Program Files (x86)\Steam\steamapps\common\Deadlock"
+#   .\build.ps1 -Csdk "C:\path\to\CSDK_13" -Cli "C:\path\to\Source2Viewer-CLI.exe" -Deadlock "C:\Program Files (x86)\Steam\steamapps\common\Deadlock"
 #
-# every path in sounds.txt gets replaced with a short silent wav.
+# every path in sounds.txt (or -List) gets replaced with a short silent wav.
 
 param(
     [Parameter(Mandatory = $true)][string]$Csdk,
+    # Source2Viewer-CLI.exe, packs the vpk. without it vpk.exe from the CSDK is tried
+    [string]$Cli,
+    # list of sounds to mute, sounds.txt by default
+    [string]$List,
     [string]$Addon = "mute_rift",
     # Deadlock Mod Manager uses pak01-07 and pak08 is the Drifter/Omen mod
     [ValidateRange(1, 99)][int]$Pak = 9,
@@ -25,13 +30,18 @@ $rc       = Join-Path $Csdk "game\bin\win64\resourcecompiler.exe"
 $vpkTool  = Join-Path $Csdk "game\bin\win64\vpk.exe"
 $content  = Join-Path $Csdk "content\citadel_addons\$Addon"
 $game     = Join-Path $Csdk "game\citadel_addons\$Addon"
-$list     = Join-Path $repo "sounds.txt"
+$list     = if ($List) { $List } else { Join-Path $repo "sounds.txt" }
 $dist     = Join-Path $repo "dist"
 $pakName  = "pak{0:D2}_dir.vpk" -f $Pak
 
-foreach ($tool in $rc, $vpkTool) {
-    if (-not (Test-Path $tool)) { throw "can't find $tool" }
+if (-not (Test-Path $rc)) { throw "can't find $rc" }
+if ($Cli) {
+    if (-not (Test-Path $Cli)) { throw "can't find $Cli" }
 }
+elseif (-not (Test-Path $vpkTool)) {
+    throw "nothing to pack the vpk with. pass -Cli with the path to Source2Viewer-CLI.exe (CSDK 13 has no vpk.exe)"
+}
+if (-not (Test-Path $list)) { throw "can't find $list" }
 
 # sounds.txt: one sound per line, # for comments. accepts .vsnd, .vsnd_c or no extension
 $sounds = Get-Content $list |
@@ -40,7 +50,7 @@ $sounds = Get-Content $list |
     ForEach-Object { ($_ -replace '\\', '/') -replace '\.vsnd(_c)?$', '' } |
     Sort-Object -Unique
 
-if (-not $sounds) { throw "sounds.txt has no sounds in it yet. run tools\find-rift-sounds.ps1 first" }
+if (-not $sounds) { throw "$list has no sounds in it yet. run tools\find-rift-sounds.ps1 first" }
 foreach ($s in $sounds) {
     if ($s -notlike "sounds/*") { throw "'$s' doesn't start with sounds/" }
 }
@@ -107,12 +117,19 @@ foreach ($f in $compiled) {
     Copy-Item $f.FullName $dest
 }
 
-& $vpkTool $stage
-if ($LASTEXITCODE -ne 0) { throw "vpk failed" }
-
 if (-not (Test-Path $dist)) { New-Item $dist -ItemType Directory | Out-Null }
 $out = Join-Path $dist $pakName
-Move-Item "$stage.vpk" $out -Force
+if (Test-Path $out) { Remove-Item $out -Force }
+
+if ($Cli) {
+    & $Cli -i $stage --vpk_create $out
+    if ($LASTEXITCODE -ne 0) { throw "Source2Viewer-CLI failed packing the vpk" }
+}
+else {
+    & $vpkTool $stage
+    if ($LASTEXITCODE -ne 0) { throw "vpk failed" }
+    Move-Item "$stage.vpk" $out -Force
+}
 Remove-Item $stage -Recurse -Force
 Write-Host "built $out with $($compiled.Count) silent sounds"
 

@@ -16,7 +16,7 @@ Game updates sometimes reset gameinfo.gi, just add the line again.
 
 ## Building (Windows)
 
-Needs CSDK 13 and the Source 2 Viewer CLI (`Source2Viewer-CLI.exe`, from the Source 2 Viewer releases page).
+Needs CSDK 13 and the Source 2 Viewer CLI (`Source2Viewer-CLI.exe`, from the Source 2 Viewer releases page), which is used both to find the sounds and to pack the vpk.
 
 ### 1. Find the rift sounds
 
@@ -39,8 +39,10 @@ Copy the paths you want muted from `candidates.txt` into `sounds.txt`, one per l
 ### 3. Build
 
 ```
-.\build.ps1 -Csdk "C:\path\to\CSDK_13"
+.\build.ps1 -Csdk "C:\path\to\CSDK_13" -Cli "C:\path\to\Source2Viewer-CLI.exe"
 ```
+
+CSDK 13 compiles the silent sounds but has no `vpk.exe`, so the CLI packs the vpk. Use `-List <file>` to build from a different list than `sounds.txt`.
 
 The vpk ends up in `dist\pak09_dir.vpk`. Add `-Deadlock "<Deadlock folder>"` to copy it straight into `game\citadel\addons` (an existing pak09 gets backed up first).
 
