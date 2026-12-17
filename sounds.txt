@@ -5,3 +5,30 @@
 #
 # example:
 # sounds/some/folder/rift_open.vsnd_c
+
+# rift music, stingers and world effects
+# left out on purpose: the spirit jar voice lines (sounds/vo/spirit_jar/spirit_jar_koth_*),
+# which warn that the rift is opening or expiring, and the timeout warning loop
+# sounds/world/urn/soul_urn_give_up_warning_lp_01, which the Soul Urn uses too
+
+sounds/music/music_koth_announce.vsnd  # Stinger.Koth.Announce
+sounds/music/music_koth_capture_160bpm.vsnd
+sounds/music/music_koth_capture_block_160bpm.vsnd
+sounds/music/music_koth_capture_contest_160bpm.vsnd
+sounds/music/music_koth_capture_fx_160bpm.vsnd
+sounds/music/music_koth_expire.vsnd  # Stinger.Koth.Expire
+sounds/music/music_koth_lose.vsnd  # Stinger.Koth.Lose
+sounds/music/music_koth_win.vsnd  # Stinger.Koth.Win
+sounds/world/koth/koth_capturing_lp_01.vsnd  # Koth.Zone.Capturing.Lp
+sounds/world/koth/koth_pre_spawn_lp_01.vsnd  # Koth.Pre.Spawn.Lp
+sounds/world/koth/koth_star_spawn_01.vsnd  # Koth.Spawn.Start
+sounds/world/koth/koth_star_spawn_complete_01.vsnd  # Koth.Spawn.Complete
+sounds/world/koth/koth_star_spawn_lp_01.vsnd  # Koth.Spawn.Lp
+sounds/world/koth/koth_zone_blocked_01.vsnd  # Koth.Zone.Blocked
+sounds/world/koth/koth_zone_capture_start_announce_01.vsnd  # Koth.Zone.Capture.Start.Announcement
+sounds/world/koth/koth_zone_captured_opponent_01.vsnd  # Koth.CashIn.Complete.Opponent
+sounds/world/koth/koth_zone_captured_team_01.vsnd  # Koth.Cashin.Complete.Team
+sounds/world/koth/koth_zone_contested_01.vsnd  # Koth.Zone.Contested
+sounds/world/koth/koth_zone_contested_02.vsnd  # Koth.Zone.Contested
+sounds/world/koth/koth_zone_contested_03.vsnd  # Koth.Zone.Contested
+sounds/world/koth/koth_zone_contested_lp_01.vsnd  # Koth.Zone.Contested.Lp
