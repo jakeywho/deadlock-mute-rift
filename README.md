@@ -1,6 +1,6 @@
 # deadlock-mute-rift
 
-Mutes all the rift sounds in Deadlock by replacing each one with a short clip of silence.
+Mutes all the Unstable Rift sounds in Deadlock by replacing each one with a short clip of silence. In the game files the rift is called "koth", so that's the name to search for.
 
 Same idea as the mute Christmas train mod: the game still plays the sound, it's just silent.
 
@@ -26,11 +26,11 @@ Needs CSDK 13 and the Source 2 Viewer CLI (`Source2Viewer-CLI.exe`, from the Sou
 
 This writes a few lists into `found\`:
 
-- `rift_sounds.txt`: sound files with "rift" in their path
-- `rift_event_sounds.txt`: sounds played by soundevents with "rift" in their name. This is how the rift music and ambience get picked up even when the sound files themselves aren't called rift
+- `rift_sounds.txt`: sound files with "koth" or "rift" in their path
+- `rift_event_sounds.txt`: sounds played by soundevents with "koth" or "rift" in their name. This is how the rift music and ambience get picked up even when the sound files themselves aren't called rift
 - `candidates.txt`: both lists merged, with the soundevent name next to each sound where there is one
 
-Search more words with `-Patterns rift,portal`. The decompiled soundevent files end up in `found\soundevents` if you want to read them. If a rift event only points at another event (`soundevent_01 = "..."`), search for that event's name too.
+By default it searches for `koth` and `rift`, and skips anything that only matches because of "drifter" (the hero). Search other words with `-Patterns koth,portal`, and change what gets skipped with `-Exclude`. The decompiled soundevent files end up in `found\soundevents` if you want to read them. If a rift event only points at another event (`soundevent_01 = "..."`), search for that event's name too.
 
 ### 2. Pick the sounds
 

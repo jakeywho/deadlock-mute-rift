@@ -14,7 +14,10 @@
 param(
     [Parameter(Mandatory = $true)][string]$Cli,
     [Parameter(Mandatory = $true)][string]$Deadlock,
-    [string[]]$Patterns = @("rift")
+    # the game calls the Unstable Rift "koth" internally
+    [string[]]$Patterns = @("koth", "rift"),
+    # "rift" is inside "drifter", the hero, so leave those out
+    [string[]]$Exclude = @("drifter")
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +33,7 @@ if (Test-Path $found) { Remove-Item $found -Recurse -Force }
 New-Item $found -ItemType Directory | Out-Null
 
 function Test-Pattern($text) {
+    foreach ($x in $Exclude) { $text = $text -replace [regex]::Escape($x), "" }
     foreach ($p in $Patterns) { if ($text -like "*$p*") { return $true } }
     return $false
 }
@@ -58,12 +62,16 @@ function Get-EventSounds($file) {
 
 # 1. sound files with the pattern anywhere in the path
 $filters = ($Patterns | ForEach-Object { "sounds/*$_*" }) -join ","
-$listing = & $Cli -i $vpk --vpk_list -e "vsnd_c" -f $filters
-if ($LASTEXITCODE -ne 0) { throw "Source2Viewer-CLI failed listing sounds" }
+$listing = & $Cli -i $vpk --vpk_list -e "vsnd_c" -f $filters 2>&1 | ForEach-Object { "$_" }
+# the CLI exits non-zero when nothing matches, which is fine here
+if ($LASTEXITCODE -ne 0 -and -not ($listing -match "No files matched")) {
+    throw "Source2Viewer-CLI failed listing sounds: $listing"
+}
 
 $byPath = $listing |
     ForEach-Object { [regex]::Matches($_, 'sounds/[^\s"]+?\.vsnd_c') } |
     ForEach-Object { $_.Value -replace '_c$', '' } |
+    Where-Object { Test-Pattern $_ } |
     Sort-Object -Unique
 
 $byPath | Set-Content (Join-Path $found "rift_sounds.txt")
